@@ -1,6 +1,7 @@
 import argparse
 import json
 import logging
+import os
 import random
 import re
 import sys
@@ -255,6 +256,37 @@ def generate_address(count: int = 1, locale: str = "en_US") -> str:
 
     except Exception as e:
         logger.error("Error in generate_address: %s", e)
+        return f"Error: {str(e)}"
+
+@mcp.tool()
+def generate_corporation() -> str:
+    """
+    Generate a random corporation name from a pre-defined list.
+    Returns a single random corporation name.
+    """
+    try:
+        # Get the path to the corporation names file
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        corp_file = os.path.join(script_dir, "corporation-names.txt")
+
+        # Read all corporation names
+        with open(corp_file, 'r', encoding='utf-8') as f:
+            names = [line.strip() for line in f if line.strip()]
+
+        if not names:
+            logger.error("No corporation names found in file")
+            return "Error: Corporation names file is empty."
+
+        # Pick a random name
+        name = random.choice(names)
+        logger.debug("Generated corporation name: %s", name)
+        return name
+
+    except FileNotFoundError:
+        logger.error("Corporation names file not found: %s", corp_file)
+        return "Error: Corporation names file not found."
+    except Exception as e:
+        logger.error("Error in generate_corporation: %s", e)
         return f"Error: {str(e)}"
 
 def main():
