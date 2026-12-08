@@ -5,12 +5,10 @@ import re
 from typing import Literal
 from fastmcp import FastMCP
 
-# Initialize FastMCP server with explicit dependencies
-# This ensures 'faker' is available if the server is installed/run in a fresh environment
-mcp = FastMCP(
-    "RPG Assistant",
-    dependencies=["faker"]
-)
+# Initialize FastMCP server
+# Note: 'faker' must be installed in the environment (see requirements.txt);
+# it is imported lazily inside the tools that need it.
+mcp = FastMCP("RPG Assistant")
 
 # Get the internal logger
 logger = logging.getLogger(__name__)
@@ -172,8 +170,32 @@ def generate_corporation() -> str:
         return f"Error reading file: {str(e)}"
 
 # Standard entry point
-# FastMCP handles the execution loop automatically.
-# Run with `fastmcp run app.py` for stdio (default)
-# Run with `fastmcp run app.py --transport sse` for HTTP/SSE
+#
+# FastMCP's run() does not parse command-line arguments itself, so we do it
+# here. --host/--port only apply to the network transports.
+#
+# Run with `python app.py` for stdio (default)
+# Run with `python app.py --transport http --host 0.0.0.0 --port 8080` for streamable HTTP
+# (`fastmcp run app.py --transport http ...` works as well)
 if __name__ == "__main__":
-    mcp.run()
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Run the RPG Assistant MCP server.")
+    parser.add_argument(
+        "--transport",
+        choices=["stdio", "http", "streamable-http", "sse"],
+        default="stdio",
+        help="Transport to use (default: stdio).",
+    )
+    parser.add_argument("--host", default=None, help="Host to bind for http/sse (default: 127.0.0.1).")
+    parser.add_argument("--port", type=int, default=None, help="Port to bind for http/sse (default: 8000).")
+    args = parser.parse_args()
+
+    run_kwargs = {}
+    if args.transport != "stdio":
+        if args.host is not None:
+            run_kwargs["host"] = args.host
+        if args.port is not None:
+            run_kwargs["port"] = args.port
+
+    mcp.run(transport=args.transport, **run_kwargs)
