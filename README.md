@@ -57,6 +57,23 @@ Add the following to your MCP client's configuration file (e.g., `mcp.json` in C
 
 Replace `/PATH_TO/rpg-mcp/` with the actual path to your rpg-mcp directory.
 
+### Docker
+
+```bash
+docker compose up -d --build
+docker compose logs -f rpg-mcp
+```
+
+The server listens on port 8080 (streamable HTTP). Logs are written to stderr and
+are visible with `docker logs`; container log files are capped at 5 MB x 2 files
+(see `logging` in `compose.yaml`). Set the level with the `LOG_LEVEL` environment
+variable (default `INFO`):
+
+```yaml
+    environment:
+      LOG_LEVEL: DEBUG
+```
+
 ## Usage
 
 Once configured, the LLM can call the tools to:

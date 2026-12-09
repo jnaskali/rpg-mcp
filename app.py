@@ -2,8 +2,30 @@ import logging
 import os
 import random
 import re
+import sys
 from typing import Literal
 from fastmcp import FastMCP
+
+
+def setup_logging() -> None:
+    """Stream plain-text logs to stderr.
+
+    Everything written to stderr shows up in `docker logs`. This is also safe for
+    the stdio transport, which reserves stdout for the MCP protocol. Must run
+    before FastMCP is instantiated, otherwise FastMCP installs a rich handler
+    (no timestamps, decorated tracebacks) on the root logger instead.
+    """
+    level = os.environ.get("LOG_LEVEL", "INFO").upper()
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(
+        logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
+    )
+    root = logging.getLogger()
+    root.addHandler(handler)
+    root.setLevel(level)
+
+
+setup_logging()
 
 # Initialize FastMCP server
 # Note: 'faker' must be installed in the environment (see requirements.txt);
@@ -190,6 +212,12 @@ if __name__ == "__main__":
     parser.add_argument("--host", default=None, help="Host to bind for http/sse (default: 127.0.0.1).")
     parser.add_argument("--port", type=int, default=None, help="Port to bind for http/sse (default: 8000).")
     args = parser.parse_args()
+
+    logger.info(
+        "Starting RPG Assistant (transport=%s%s)",
+        args.transport,
+        f", {args.host or '127.0.0.1'}:{args.port or 8000}" if args.transport != "stdio" else "",
+    )
 
     run_kwargs = {}
     if args.transport != "stdio":
