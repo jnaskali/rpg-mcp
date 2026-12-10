@@ -39,7 +39,8 @@ logger = logging.getLogger(__name__)
 def check_success(
     probability: int = 80,
     critical_success: int = 5,
-    critical_failure: int | None = None
+    critical_failure: int | None = None,
+    count: int = 1
 ) -> str:
     """
     Check for success based on a given probability.
@@ -48,6 +49,7 @@ def check_success(
         probability: Chance of success (0-100). Default 80.
         critical_success: Top % range for critical success (0-50). Default 5.
         critical_failure: Bottom % range for critical failure. Defaults to critical_success value.
+        count: Number of checks to perform (1-100). Default 1.
     """
     # Validation
     if not (0 <= probability <= 100):
@@ -59,16 +61,26 @@ def check_success(
     if not (0 <= critical_success <= 50) or not (0 <= critical_failure <= 50):
         return "Error: Critical ranges must be between 0 and 50."
 
-    roll = random.randint(1, 100)
-    logger.debug(f"Roll: {roll} (Prob: {probability}, Crit+: {critical_success}, Crit-: {critical_failure})")
+    if not (1 <= count <= 100):
+        return "Error: Count must be between 1 and 100."
 
-    if critical_failure > 0 and roll <= critical_failure:
-        return f"Rolled {roll}: Critical Failure!"
-    if critical_success > 0 and roll >= (101 - critical_success):
-        return f"Rolled {roll}: Critical Success!"
-    if roll <= probability:
-        return f"Rolled {roll}: Success!"
-    return f"Rolled {roll}: Failure!"
+    results = []
+    for _ in range(count):
+        roll = random.randint(1, 100)
+        logger.debug(f"Roll: {roll} (Prob: {probability}, Crit+: {critical_success}, Crit-: {critical_failure})")
+
+        if critical_failure > 0 and roll <= critical_failure:
+            results.append(f"Rolled {roll}: Critical Failure!")
+        elif critical_success > 0 and roll >= (101 - critical_success):
+            results.append(f"Rolled {roll}: Critical Success!")
+        elif roll <= probability:
+            results.append(f"Rolled {roll}: Success!")
+        else:
+            results.append(f"Rolled {roll}: Failure!")
+
+    if count == 1:
+        return results[0]
+    return "\n".join(f"{i+1}. {r}" for i, r in enumerate(results))
 
 @mcp.tool()
 def roll_dice(expr: str) -> str:
